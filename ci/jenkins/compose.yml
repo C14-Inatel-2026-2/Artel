@@ -1,6 +1,7 @@
 services:
   jenkins:
-    image: jenkins/jenkins:lts
+    build: .
+    image: artel-jenkins:lts
     container_name: jenkins
     restart: unless-stopped
     user: root

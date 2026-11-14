@@ -40,7 +40,7 @@ docker compose down
 
 ## ⚙️ Detalhes da Configuração (`compose.yml`)
 
-- **Imagem Oficial:** `jenkins/jenkins:lts` (Long-Term Support)
+- **Imagem:** construída pelo `Dockerfile` desta pasta a partir de `jenkins/jenkins:lts`, já com PHP 8.4, Composer, curl e PCOV. Use `docker compose -f ci/jenkins/compose.yml up -d --build`.
 - **Portas:**
   - `8080`: Acesso à interface web do Jenkins.
   - `50000`: Comunicação com agentes (inbound/JNLP).

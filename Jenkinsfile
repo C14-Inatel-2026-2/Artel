@@ -8,6 +8,11 @@
 pipeline {
     agent any
 
+    // Sem webhook (Jenkins local), consulta o GitHub a cada ~2 min e dispara o build em novo commit.
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
     options {
         buildDiscarder(logRotator(numToKeepStr: '20'))
         disableConcurrentBuilds()

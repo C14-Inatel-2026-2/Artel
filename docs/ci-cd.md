@@ -28,7 +28,7 @@ O servidor local é descrito em [`ci/jenkins/README.md`](https://github.com/C14-
 - O Deploy exige a credencial **Secret text** `render-deploy-hook` (Manage Jenkins → Credentials) com a URL do Deploy Hook do Render (Settings → Deploy Hook).
 
 !!! note "Sem status no GitHub"
-    O Jenkins roda localmente e não reporta o resultado aos commits e PRs. Os builds precisam ser disparados no servidor da equipe.
+    O Jenkins roda localmente e não reporta o resultado aos commits e PRs. Ele consulta o GitHub por `pollSCM`, pois o GitHub não alcança um Jenkins em `localhost`.
 
 ### Subir o Jenkins local
 
@@ -48,14 +48,14 @@ Pré-requisito: Docker e Docker Compose.
 
 3. No assistente inicial, escolha **Install suggested plugins** e crie o usuário administrador.
 4. Em **Manage Jenkins → Plugins**, confirme os plugins **Pipeline**, **Git**, **JUnit** e **Coverage**.
-5. Garanta as ferramentas no agente que executa o job (`agent any`: por padrão, o próprio controller). A imagem `jenkins/jenkins:lts` não traz PHP 8.4 (`pdo_sqlite`, `mbstring`, `dom`, `xml`), Composer, `curl` nem PCOV/Xdebug, então instale esses itens no container ou configure um agente que já os tenha.
+5. Garanta as ferramentas no agente que executa o job (`agent any`: por padrão, o próprio controller). A imagem `jenkins/jenkins:lts` pura não traz PHP, Composer nem PCOV; por isso `ci/jenkins/Dockerfile` já instala PHP 8.4, Composer, `curl` e PCOV, e o `compose.yml` a constrói (`--build`).
 
 ### Criar o job apontando para o repositório
 
 1. **New Item → Multibranch Pipeline** (ou **Pipeline**, se for rodar só uma branch), com o nome `artel`.
 2. Em **Branch Sources → Git**, informe `https://github.com/C14-Inatel-2026-2/Artel.git`.
 3. Em **Build Configuration**, mantenha **by Jenkinsfile** com o caminho `Jenkinsfile`.
-4. Salve e use **Scan Multibranch Pipeline Now** (ou **Build Now**). Sem webhook, os builds precisam ser disparados manualmente.
+4. Salve e use **Scan Multibranch Pipeline Now** (ou **Build Now**). O `Jenkinsfile` usa `pollSCM` (a cada ~2 min), então novos commits disparam o build sem webhook; também dá para disparar manualmente.
 5. Acompanhe pela visão **Stage View** ou **Open Blue Ocean / Pipeline Overview**. O build da `main` executa os seis estágios. As demais branches terminam no *Package*.
 
 Os relatórios ficam em **Artifacts** do build (`build/reports/`, `build/package/`), e as abas **Tests** e **Coverage** mostram o JUnit e a cobertura.
