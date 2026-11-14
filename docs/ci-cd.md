@@ -1,9 +1,9 @@
 # CI/CD e deploy
 
-A pipeline do Artel roda no **Jenkins** (`Jenkinsfile` na raiz) e valida o deploy no Render a partir da `main`. O Render publica sozinho a cada push na `main` (veja [Deploy no Render](#deploy-no-render)).
+A pipeline do Artel roda no **Jenkins** (`Jenkinsfile` na raiz) e publica no Render a partir da `main`. O auto-deploy do Render está desligado: o Jenkins só aciona o deploy depois que qualidade, testes e pacote passam (veja [Deploy no Render](#deploy-no-render)).
 
 ```text
-Build → Quality → Testes e Cobertura → Package → Smoke Test (somente main)
+Build → Quality → Testes e Cobertura → Package → Deploy → Smoke Test (Deploy e Smoke Test somente na main)
 ```
 
 | Etapa | O que faz |
@@ -12,6 +12,7 @@ Build → Quality → Testes e Cobertura → Package → Smoke Test (somente mai
 | Quality | Laravel Pint (`--test`), Larastan (`phpstan analyse`) e `composer audit` |
 | Testes e Cobertura | PHPUnit com PCOV, relatórios JUnit e de cobertura |
 | Package | `composer install --no-dev`, caches de produção e pacote `.tar.gz` com `sha256` |
+| Deploy | `POST` no Deploy Hook do Render (credencial `render-deploy-hook`). Só na `main` e só se todas as etapas anteriores passaram |
 | Smoke Test | `GET /up` em `https://artel-id7v.onrender.com`, esperando HTTP 200 (até ~5 min, por causa do build e do cold start do Render) |
 
 Qualquer falha interrompe as etapas seguintes.
@@ -23,7 +24,8 @@ O servidor local é descrito em [`ci/jenkins/README.md`](https://github.com/C14-
 - Plugins: Pipeline, Git, JUnit e Coverage.
 - O agente precisa de PHP 8.4 (`pdo_sqlite`, `mbstring`, `dom`, `xml`), Composer, `curl` e PCOV ou Xdebug.
 - Publica JUnit, cobertura Cobertura e HTML, e arquiva o pacote.
-- O stage de Smoke Test roda somente na `main` e não exige credenciais. As outras branches param no Package.
+- Os stages Deploy e Smoke Test rodam somente na `main`. As outras branches param no Package.
+- O Deploy exige a credencial **Secret text** `render-deploy-hook` (Manage Jenkins → Credentials) com a URL do Deploy Hook do Render (Settings → Deploy Hook).
 
 !!! note "Sem status no GitHub"
     O Jenkins roda localmente e não reporta o resultado aos commits e PRs. Os builds precisam ser disparados no servidor da equipe.
@@ -54,7 +56,7 @@ Pré-requisito: Docker e Docker Compose.
 2. Em **Branch Sources → Git**, informe `https://github.com/C14-Inatel-2026-2/Artel.git`.
 3. Em **Build Configuration**, mantenha **by Jenkinsfile** com o caminho `Jenkinsfile`.
 4. Salve e use **Scan Multibranch Pipeline Now** (ou **Build Now**). Sem webhook, os builds precisam ser disparados manualmente.
-5. Acompanhe pela visão **Stage View** ou **Open Blue Ocean / Pipeline Overview**. O build da `main` executa os cinco estágios. As demais branches terminam no *Package*.
+5. Acompanhe pela visão **Stage View** ou **Open Blue Ocean / Pipeline Overview**. O build da `main` executa os seis estágios. As demais branches terminam no *Package*.
 
 Os relatórios ficam em **Artifacts** do build (`build/reports/`, `build/package/`), e as abas **Tests** e **Coverage** mostram o JUnit e a cobertura.
 
@@ -67,7 +69,7 @@ Build **#6** da pipeline no Jenkins local, com todos os estágios até o *Packag
 Os builds #1 a #5, em vermelho, são as falhas encontradas e corrigidas na pipeline (formatação e tipagem no *Quality* e erros no *Package*).
 
 !!! note "Smoke Test"
-    O estágio só roda na branch `main`, por isso aparece vazio neste build, executado em uma branch de correção.
+    Os estágios Deploy e Smoke Test só rodam na branch `main`, por isso aparecem vazios neste build, executado em uma branch de correção.
 
 ## Deploy no Render
 
@@ -76,7 +78,7 @@ A demo pública roda no Render, em **https://artel-id7v.onrender.com**. O reposi
 1. Crie uma conta em [render.com](https://render.com) e conecte o GitHub.
 2. **New → Blueprint**, selecione o repositório e a branch `main`.
 3. Confirme os recursos `artel` (web) e `artel-db` (Postgres) e clique em **Apply**.
-4. Aguarde o build. Teste com `GET /up`. Depois disso, cada push na `main` dispara um novo deploy automaticamente.
+4. Aguarde o build. Teste com `GET /up`. Depois disso, os novos deploys são disparados pelo Jenkins (stage Deploy), pois o `autoDeploy` está desligado. Para isso, copie a URL em **Settings → Deploy Hook** do serviço e cadastre no Jenkins como credencial **Secret text** com ID `render-deploy-hook`.
 
 !!! warning "Limites do plano gratuito"
     - O serviço **dorme após 15 minutos sem acesso**; a primeira requisição leva de 30 a 60 segundos. Abra o app alguns minutos antes de uma apresentação.

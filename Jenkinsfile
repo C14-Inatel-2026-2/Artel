@@ -1,9 +1,10 @@
 // Pipeline de CI/CD do Artel (Laravel 13 / PHP 8.4).
-// Fluxo: Build → Quality → Testes e Cobertura → Package → Smoke Test.
+// Fluxo: Build → Quality → Testes e Cobertura → Package → Deploy → Smoke Test.
 // Plugins usados: Pipeline, Git, JUnit e Coverage.
 // Pré-requisitos do agente: PHP 8.4 (pdo_sqlite, mbstring, dom, xml), Composer,
 // curl, e um driver de cobertura (PCOV ou Xdebug).
-// Deploy: o Render publica sozinho a cada push na main (render.yaml). O stage final só valida GET /up.
+// Deploy: o auto-deploy do Render está desligado (render.yaml). Só o stage Deploy, após testes e pacote
+// verdes na main, aciona o Deploy Hook do Render (credencial 'render-deploy-hook'). O Smoke Test valida GET /up.
 pipeline {
     agent any
 
@@ -127,9 +128,31 @@ pipeline {
             }
         }
 
-        // Valida GET /up na demo do Render. Somente na branch main, após stages anteriores.
-        // O Render faz o deploy sozinho a cada push na main; este stage espera o app responder
-        // (inclui o build e o cold start do plano gratuito).
+        // Publica no Render chamando o Deploy Hook. Somente na main e só se todos os stages
+        // anteriores passaram: falha em testes ou qualidade bloqueia o deploy.
+        stage('Deploy') {
+            when {
+                anyOf {
+                    branch 'main'
+                    expression {
+                        def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: ''
+                        return branch == 'main' || branch == 'origin/main' || branch.endsWith('/main')
+                    }
+                }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'render-deploy-hook', variable: 'RENDER_DEPLOY_HOOK')]) {
+                    sh '''
+                        set -eu
+                        curl -fsS -X POST --max-time 30 "$RENDER_DEPLOY_HOOK" > /dev/null
+                        echo "Deploy disparado no Render"
+                    '''
+                }
+            }
+        }
+
+        // Valida GET /up na demo do Render, depois do Deploy. Somente na branch main.
+        // Espera o app responder (inclui o build e o cold start do plano gratuito).
         stage('Smoke Test') {
             when {
                 anyOf {

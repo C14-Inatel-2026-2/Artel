@@ -9,6 +9,8 @@ services:
     region: oregon
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up
+    # Deploy somente pelo Jenkins (Deploy Hook), depois que testes e qualidade passam.
+    autoDeploy: false
     envVars:
       - key: APP_ENV
         value: production

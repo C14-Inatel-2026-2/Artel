@@ -29,4 +29,4 @@ Esta página registra as decisões **refletidas no código atual** e as questõe
 | # | Questão | Situação atual |
 |---|---|---|
 | P6 | **Parcelas e composição do grupo** | A edição recalcula as parcelas com os participantes atuais, e as despesas não editadas não mudam quando alguém entra ou sai do grupo. A remoção de participantes com saldo ou como pagadores ativos já é bloqueada (D17). Falta definir se a edição de uma despesa `equal` sem `participants` deveria manter os participantes originais. |
-| P7 | **Integração contínua, cobertura de testes e deploy automatizado** | Pipeline no `Jenkinsfile`: Build → Quality → Testes → Package → Smoke Test no Render (só `main`) (veja [CI/CD e deploy](ci-cd.md)). Falta registrar as evidências do Jenkins ([#29](https://github.com/C14-Inatel-2026-2/Artel/issues/29)). |
+| P7 | **Integração contínua, cobertura de testes e deploy automatizado** | Pipeline no `Jenkinsfile`: Build → Quality → Testes → Package → Deploy no Render → Smoke Test (Deploy e Smoke Test só na `main`) (veja [CI/CD e deploy](ci-cd.md)). Falta registrar as evidências do Jenkins ([#29](https://github.com/C14-Inatel-2026-2/Artel/issues/29)). |

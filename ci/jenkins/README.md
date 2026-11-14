@@ -53,4 +53,4 @@ docker compose down
 
 ## Pipeline
 
-As etapas do `Jenkinsfile`, a credencial `fly-api-token` e o deploy no Fly estão documentados em [`docs/ci-cd.md`](../../docs/ci-cd.md).
+As etapas do `Jenkinsfile`, a credencial `render-deploy-hook` e o deploy no Render estão documentados em [`docs/ci-cd.md`](../../docs/ci-cd.md).
